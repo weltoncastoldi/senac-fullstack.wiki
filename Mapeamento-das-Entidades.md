@@ -1,203 +1,193 @@
-# RFD - Requisitos Funcionais e Definição de Entidades
-## Sistema MeuCorre - Controle Financeiro Pessoal
+# Mapeamento de Entidades do Projeto MeuCorre
 
-### Versão: 1.0
-### Data: 25/08/2025
-### Autor: Equipe de Desenvolvimento SENAC
+Este documento detalha a estrutura e os relacionamentos entre as principais entidades do sistema MeuCorre.
 
 ---
 
-## 1. ENTIDADE: USUARIO
+## Diagrama de Entidade-Relacionamento (Conceitual)
 
-### 1.1 Descrição
-Representa os usuários jovens que utilizarão o aplicativo para controle financeiro pessoal.
+```mermaid
+erDiagram
+    USUARIO ||--|{ CONTA : "possui"
+    USUARIO ||--|{ CATEGORIA : "cria"
+    USUARIO ||--|{ TRANSACAO : "realiza"
+    USUARIO ||--|{ META : "define"
 
-### 1.2 Atributos
-| Campo | Tipo | Obrigatório | Descrição |
-|-------|------|-------------|-----------|
-| Id | Guid | Sim | Identificador único do usuário |
-| Nome | string(100) | Sim | Nome completo do usuário |
-| Email | string(255) | Sim | Email único para login |
-| Senha | string | Sim | Senha criptografada |
-| DataNascimento | DateTime | Sim | Data de nascimento (validar idade mínima) |
-| DataCriacao | DateTime | Sim | Data de criação da conta |
-| DataAtualizacao | DateTime? | Não | Última atualização dos dados |
-| Ativo | bool | Sim | Status da conta (padrão: true) |
+    CATEGORIA ||--|{ SUBCATEGORIA : "contém"
+    CATEGORIA ||--|{ TRANSACAO : "classifica"
 
-### 1.3 Regras de Negócio
-- Email deve ser único no sistema
-- Idade mínima de 13 anos
-- Senha deve ter no mínimo 6 caracteres
-- Nome deve ter entre 2 e 100 caracteres
-- Email deve ter formato válido
+    SUBCATEGORIA ||--o{ TRANSACAO : "detalha"
 
-### 1.4 Relacionamentos
-- Um usuário possui muitas transações (1:N)
-- Um usuário pode ter muitas categorias personalizadas (1:N)
+    CONTA ||--|{ TRANSACAO : "registra"
 
----
+    CONTA {
+        int Id PK
+        string Nome
+        decimal SaldoInicial
+        int UsuarioId FK
+        string Tipo
+        string Cor
+        string Icone
+        decimal LimiteCartao
+        int DiaFechamento
+        int DiaVencimento
+    }
 
-## 2. ENTIDADE: CATEGORIA
+    USUARIO {
+        int Id PK
+        string Nome
+        string Email
+        string Senha
+        date DataNascimento
+    }
 
-### 2.1 Descrição
-Representa as categorias de receitas e despesas para classificar as transações financeiras.
+    CATEGORIA {
+        int Id PK
+        string Nome
+        string Tipo
+        int UsuarioId FK "Nullable"
+    }
 
-### 2.2 Atributos
-| Campo | Tipo | Obrigatório | Descrição |
-|-------|------|-------------|-----------|
-| Id | Guid | Sim | Identificador único da categoria |
-| Nome | string(50) | Sim | Nome da categoria |
-| Descricao | string(200) | Não | Descrição detalhada da categoria |
-| Tipo | enum | Sim | RECEITA ou DESPESA |
-| Cor | string(7) | Não | Cor em hexadecimal para UI (#FFFFFF) |
-| Icone | string(20) | Não | Nome do ícone para UI |
-| UsuarioId | Guid? | Não | ID do usuário (null = categoria padrão) |
-| DataCriacao | DateTime | Sim | Data de criação |
-| Ativo | bool | Sim | Status da categoria (padrão: true) |
+    SUBCATEGORIA {
+        int Id PK
+        string Nome
+        int CategoriaId FK
+    }
 
-### 2.3 Regras de Negócio
-- Nome deve ser único por usuário e tipo
-- Categorias padrão do sistema (UsuarioId = null) não podem ser editadas
-- Cor deve estar no formato hexadecimal válido
-- Nome deve ter entre 2 e 50 caracteres
+    TRANSACAO {
+        int Id PK
+        string Descricao
+        decimal Valor
+        date Data
+        int ContaId FK
+        int CategoriaId FK
+        int SubcategoriaId FK "Nullable"
+        int UsuarioId FK
+    }
 
-### 2.4 Relacionamentos
-- Uma categoria pertence a um usuário ou é padrão do sistema (N:1)
-- Uma categoria possui muitas transações (1:N)
-
-### 2.5 Categorias Padrão Sugeridas
-**DESPESAS:**
-- Alimentação, Transporte, Educação, Lazer, Saúde, Vestuário, Outros
-
-**RECEITAS:**
-- Mesada, Trabalho, Presente, Venda, Outros
-
----
-
-## 3. ENTIDADE: TRANSACAO
-
-### 3.1 Descrição
-Representa as movimentações financeiras (receitas e despesas) dos usuários.
-
-### 3.2 Atributos
-| Campo | Tipo | Obrigatório | Descrição |
-|-------|------|-------------|-----------|
-| Id | Guid | Sim | Identificador único da transação |
-| Descricao | string(100) | Sim | Descrição da transação |
-| Valor | decimal(10,2) | Sim | Valor da transação (sempre positivo) |
-| Data | DateTime | Sim | Data da transação |
-| Observacoes | string(500) | Não | Observações adicionais |
-| UsuarioId | Guid | Sim | ID do usuário proprietário |
-| CategoriaId | Guid | Sim | ID da categoria |
-| DataCriacao | DateTime | Sim | Data de criação do registro |
-| DataAtualizacao | DateTime? | Não | Última atualização |
-
-### 3.3 Regras de Negócio
-- Valor deve ser sempre positivo (> 0)
-- Data não pode ser futura (> hoje)
-- Data não pode ser anterior a 1 ano
-- Descrição deve ter entre 3 e 100 caracteres
-- Usuário só pode acessar suas próprias transações
-
-### 3.4 Relacionamentos
-- Uma transação pertence a um usuário (N:1)
-- Uma transação pertence a uma categoria (N:1)
-
----
-
-## 4. ENTIDADE: META (OPCIONAL - VERSÃO FUTURA)
-
-### 4.1 Descrição
-Representa metas financeiras que os usuários podem estabelecer (economia, gastos máximos por categoria, etc.).
-
-### 4.2 Atributos
-| Campo | Tipo | Obrigatório | Descrição |
-|-------|------|-------------|-----------|
-| Id | Guid | Sim | Identificador único da meta |
-| Nome | string(100) | Sim | Nome da meta |
-| Descricao | string(200) | Não | Descrição da meta |
-| ValorMeta | decimal(10,2) | Sim | Valor objetivo da meta |
-| ValorAtual | decimal(10,2) | Sim | Valor atual (padrão: 0) |
-| DataInicio | DateTime | Sim | Data de início da meta |
-| DataFim | DateTime | Sim | Data limite da meta |
-| TipoMeta | enum | Sim | ECONOMIA, LIMITE_GASTO |
-| CategoriaId | Guid? | Não | Categoria específica (para limite de gasto) |
-| UsuarioId | Guid | Sim | ID do usuário |
-| Ativa | bool | Sim | Status da meta |
-| DataCriacao | DateTime | Sim | Data de criação |
-
-### 4.3 Regras de Negócio
-- Data fim deve ser posterior à data início
-- Valor meta deve ser positivo
-- Meta de limite de gasto deve ter categoria associada
-- Usuário só pode ter uma meta ativa por categoria
-
----
-
-## 5. ENUMERAÇÕES
-
-### 5.1 TipoTransacao
-```csharp
-public enum TipoTransacao
-{
-    Receita = 1,
-    Despesa = 2
-}
-```
-
-### 5.2 TipoMeta (Para versão futura)
-```csharp
-public enum TipoMeta
-{
-    Economia = 1,
-    LimiteGasto = 2
-}
+    META {
+        int Id PK
+        string Nome
+        decimal ValorAlvo
+        decimal ValorAtual
+        date DataFinal
+        string Tipo
+        int UsuarioId FK
+    }
 ```
 
 ---
 
-## 6. ÍNDICES SUGERIDOS
+## Detalhamento das Entidades
 
-### 6.1 Performance
-- Usuario: Email (único)
-- Categoria: UsuarioId + Nome + Tipo (único composto)
-- Transacao: UsuarioId + Data (para consultas por período)
-- Transacao: CategoriaId (para relatórios por categoria)
+### 1. **Usuario**
+Representa o usuário final do sistema. É a entidade central que se relaciona com quase todas as outras.
 
----
+| Atributo | Tipo | Descrição | Chave |
+| :--- | :--- | :--- | :--- |
+| `Id` | `int` | Identificador único do usuário. | PK |
+| `Nome` | `string` | Nome completo do usuário. | |
+| `Email` | `string` | Endereço de e-mail (usado para login). Deve ser único. | |
+| `Senha` | `string` | Senha hash para autenticação. | |
+| `DataNascimento`| `DateTime` | Data de nascimento do usuário. | |
 
-## 7. VALIDAÇÕES GERAIS
-
-### 7.1 Campos Obrigatórios
-Todos os campos marcados como obrigatórios devem ser validados tanto no frontend quanto no backend.
-
-### 7.2 Formatações
-- Valores monetários: sempre com 2 casas decimais
-- Datas: formato ISO 8601 (YYYY-MM-DD)
-- Cores: formato hexadecimal (#RRGGBB)
-
-### 7.3 Segurança
-- Senhas devem ser criptografadas (hash + salt)
-- Validação de propriedade de dados por usuário
-- Sanitização de inputs para prevenir XSS e SQL Injection
+**Relacionamentos:**
+- **1..N com `Conta`**: Um usuário pode ter várias contas.
+- **1..N com `Categoria`**: Um usuário pode criar várias categorias personalizadas.
+- **1..N com `Transacao`**: Um usuário realiza várias transações.
+- **1..N com `Meta`**: Um usuário pode definir várias metas financeiras.
 
 ---
 
-## 8. CONSIDERAÇÕES PARA IMPLEMENTAÇÃO
+### 2. **Conta**
+Representa as contas financeiras do usuário (carteira, conta corrente, cartão de crédito, etc.).
 
-### 8.1 Ordem de Desenvolvimento
-1. Usuario (base para autenticação)
-2. Categoria (criar categorias padrão via seed)
-3. Transacao (funcionalidade principal)
-4. Meta (feature adicional para versão 2.0)
+| Atributo | Tipo | Descrição | Chave |
+| :--- | :--- | :--- | :--- |
+| `Id` | `int` | Identificador único da conta. | PK |
+| `UsuarioId` | `int` | Chave estrangeira para `Usuario`. | FK |
+| `Nome` | `string` | Nome da conta (ex: "Carteira", "Conta Principal"). | |
+| `SaldoInicial` | `decimal` | Saldo da conta no momento do cadastro. | |
+| `Tipo` | `enum` | Tipo da conta (ex: `Dinheiro`, `ContaCorrente`, `CartaoCredito`). | |
+| `Cor` | `string` | Cor para identificação visual da conta. | |
+| `Icone` | `string` | Ícone para identificação visual. | |
+| `LimiteCartao` | `decimal?` | Limite do cartão (apenas para `Tipo = CartaoCredito`). | |
+| `DiaFechamento`| `int?` | Dia do fechamento da fatura (para `CartaoCredito`). | |
+| `DiaVencimento`| `int?` | Dia do vencimento da fatura (para `CartaoCredito`). | |
 
-### 8.2 Migrations
-Planejar migrations incrementais para facilitar atualizações futuras sem perder dados.
-
-### 8.3 Dados Iniciais (Seed)
-- Categorias padrão do sistema
-- Usuário administrador (para testes)
+**Relacionamentos:**
+- **N..1 com `Usuario`**: Uma conta pertence a um único usuário.
+- **1..N com `Transacao`**: Uma conta pode ter várias transações.
 
 ---
 
-*Este documento serve como base para implementação das entidades no Entity Framework Core e deve ser atualizado conforme evolução do projeto.*
+### 3. **Categoria**
+Usada para classificar receitas e despesas. Existem categorias padrão (`UsuarioId` = nulo) e personalizadas (associadas a um usuário).
+
+| Atributo | Tipo | Descrição | Chave |
+| :--- | :--- | :--- | :--- |
+| `Id` | `int` | Identificador único da categoria. | PK |
+| `UsuarioId` | `int?`| Chave estrangeira para `Usuario`. Nulo para categorias padrão. | FK |
+| `Nome` | `string` | Nome da categoria (ex: "Alimentação", "Salário"). | |
+| `Tipo` | `enum` | Se é uma categoria de `Receita` or `Despesa`. | |
+
+**Relacionamentos:**
+- **N..1 com `Usuario`**: Uma categoria personalizada pertence a um usuário.
+- **1..N com `Subcategoria`**: Uma categoria pode ter várias subcategorias.
+- **1..N com `Transacao`**: Uma categoria pode classificar várias transações.
+
+---
+
+### 4. **Subcategoria**
+Um detalhamento opcional dentro de uma `Categoria`.
+
+| Atributo | Tipo | Descrição | Chave |
+| :--- | :--- | :--- | :--- |
+| `Id` | `int` | Identificador único da subcategoria. | PK |
+| `CategoriaId` | `int` | Chave estrangeira para `Categoria`. | FK |
+| `Nome` | `string` | Nome da subcategoria (ex: "Restaurante", "Supermercado"). | |
+
+**Relacionamentos:**
+- **N..1 com `Categoria`**: Uma subcategoria pertence a uma única categoria.
+- **1..N com `Transacao`**: Uma subcategoria pode detalhar várias transações.
+
+---
+
+### 5. **Transacao**
+O registro de qualquer movimentação financeira (receita, despesa ou transferência).
+
+| Atributo | Tipo | Descrição | Chave |
+| :--- | :--- | :--- | :--- |
+| `Id` | `int` | Identificador único da transação. | PK |
+| `UsuarioId`| `int` | Chave estrangeira para `Usuario`. | FK |
+| `ContaId` | `int` | Chave estrangeira para a `Conta` onde a transação ocorreu. | FK |
+| `CategoriaId`| `int` | Chave estrangeira para a `Categoria` da transação. | FK |
+| `SubcategoriaId`| `int?` | Chave estrangeira opcional para `Subcategoria`. | FK |
+| `Descricao` | `string` | Descrição da transação (ex: "Almoço no restaurante X"). | |
+| `Valor` | `decimal`| O valor da transação. | |
+| `Data` | `DateTime` | Data em que a transação foi realizada. | |
+| `Tipo` | `enum` | `Receita` ou `Despesa`. | |
+
+**Relacionamentos:**
+- **N..1 com `Usuario`**: Pertence a um usuário.
+- **N..1 com `Conta`**: Registrada em uma conta.
+- **N..1 com `Categoria`**: Classificada em uma categoria.
+- **N..1 com `Subcategoria` (Opcional)**: Detalhada em uma subcategoria.
+
+---
+
+### 6. **Meta**
+Representa os objetivos financeiros que o usuário deseja alcançar.
+
+| Atributo | Tipo | Descrição | Chave |
+| :--- | :--- | :--- | :--- |
+| `Id` | `int` | Identificador único da meta. | PK |
+| `UsuarioId` | `int` | Chave estrangeira para `Usuario`. | FK |
+| `Nome` | `string` | Nome da meta (ex: "Viagem para a Europa", "Comprar Carro"). | |
+| `ValorAlvo`| `decimal`| O valor que o usuário deseja alcançar. | |
+| `ValorAtual`| `decimal`| O valor que já foi economizado para a meta. | |
+| `DataFinal`| `DateTime`| Prazo final para alcançar a meta. | |
+| `Tipo` | `enum` | Tipo de meta (ex: `Economia`, `QuitacaoDivida`). | |
+
+**Relacionamentos:**
+- **N..1 com `Usuario`**: Uma meta pertence a um único usuário.
